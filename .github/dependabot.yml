@@ -1,0 +1,53 @@
+version: 2
+updates:
+  # Python dependencies (uv.lock)
+  - package-ecosystem: "uv"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    rebase-strategy: "auto"
+    cooldown:
+      default-days: 5
+      include:
+        - "*"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    labels:
+      - "dependencies"
+      - "python:uv"
+
+  # GitHub Actions
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    rebase-strategy: "auto"
+    cooldown:
+      default-days: 5
+      include:
+        - "*"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    labels:
+      - "dependencies"
+    # Minor/patch action bumps ship as one PR; majors stay separate.
+    groups:
+      # hive's pin decides the code that runs the model on our issues, so its
+      # bumps arrive alone, majors included, for their own review.
+      hive:
+        patterns:
+          - "cacack/hive*"
+      github-actions:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "cacack/hive*"
+        update-types:
+          - "minor"
+          - "patch"
