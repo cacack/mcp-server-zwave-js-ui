@@ -12,7 +12,7 @@ Scope is delivered in levels:
 2. **Read/write** (done) — set values, set config parameters, set node name/location, manage associations.
 3. **Admin/lifecycle** (mostly done) — inclusion/exclusion, re-interview, network heal, remove failed node, plus rebuild/firmware status polls. **Triggering OTA firmware still pending** (see below).
 
-Read-only lockdown: setting `ZWAVE_JS_READ_ONLY` (`1`/`true`/`yes`/`on`) makes `server._apply_read_only()` remove every tool in `commands.MUTATING_TOOLS` from the FastMCP registry at import, so a locked server never advertises them (the pattern used by `mcp-server-vyos`).
+Read-only lockdown: setting `ZWAVE_JS_READ_ONLY` (`1`/`true`/`yes`/`on`) makes `server._apply_read_only()` remove every tool in `commands.MUTATING_TOOLS` from the MCPServer registry at import, so a locked server never advertises them (the pattern used by `mcp-server-vyos`).
 
 Device-changing code lives only in `commands.py` (the tools, which register on the shared `app.mcp`) and `commands_client.py` (the library calls). `server.py` and `client.py` only read. `tests/test_boundaries.py` enforces this by parsing the source: `commands.py`'s tools must equal `MUTATING_TOOLS`, read-only modules may call only the library methods in its `READ_ONLY_CALLS`, and only `commands.py` imports `commands_client`. A new device-changing tool goes in `commands.py` and `MUTATING_TOOLS`; its action goes in `commands_client.py`. Those three files are human-merge paths for the hive.
 
@@ -29,7 +29,7 @@ The coverage floor (`--cov-fail-under` in `mise.toml`'s `test` task) only ratche
 
 ## Architecture
 
-- `src/zwave_js_ui_mcp/server.py` — MCP tool registration (FastMCP). Tools are thin: connect, delegate to a projection, return the dict.
+- `src/zwave_js_ui_mcp/server.py` — MCP tool registration (MCPServer). Tools are thin: connect, delegate to a projection, return the dict.
 - `src/zwave_js_ui_mcp/client.py` — the entire backend. `connected_driver()` opens/tears down a connection; `project_*` functions turn library model objects into plain JSON-serializable dicts.
 
 **The tool layer never touches a `zwave-js-server-python` object** — only the dicts `client.py` returns. This isolates the transport so it can be swapped without touching tools.
