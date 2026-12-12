@@ -34,17 +34,22 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
-    - name: Set up uv and Python ${{ matrix.python }}
-      uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
+    - name: Set up mise, uv and Python ${{ matrix.python }}
+      uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
       with:
-        python-version: ${{ matrix.python }}
-        enable-cache: true
+        version: 2026.11.14
+      env:
+        MISE_PYTHON_VERSION: ${{ matrix.python }}
 
     - name: Install dependencies (locked)
-      run: uv sync --locked --extra dev
+      run: mise run setup
+      env:
+        MISE_PYTHON_VERSION: ${{ matrix.python }}
 
     - name: Run tests with coverage
-      run: uv run pytest -v --cov=zwave_js_ui_mcp --cov-report=term-missing
+      run: mise run test
+      env:
+        MISE_PYTHON_VERSION: ${{ matrix.python }}
 
   lint:
     name: Lint
@@ -59,20 +64,16 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
-    - name: Set up uv and Python
-      uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
+    - name: Set up mise, uv and Python
+      uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
       with:
-        python-version: '3.13'
-        enable-cache: true
+        version: 2026.11.14
 
     - name: Install dependencies (locked)
-      run: uv sync --locked --extra dev
+      run: mise run setup
 
-    - name: Ruff check
-      run: uv run ruff check .
-
-    - name: Ruff format check
-      run: uv run ruff format --check .
+    - name: Lint and format check
+      run: mise run lint
 
   # Dependency review - blocks PRs introducing vulnerable dependencies
   dependency-review:

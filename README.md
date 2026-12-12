@@ -145,9 +145,9 @@ registry when `ZWAVE_JS_READ_ONLY` is set.
 ```bash
 git clone https://github.com/cacack/mcp-server-zwave-js-ui
 cd mcp-server-zwave-js-ui
-uv sync --extra dev            # create .venv from the checked-in uv.lock
-uv run pytest
-uv run ruff check . && uv run ruff format --check .
+mise install && mise run setup # Python, uv, then .venv from the checked-in uv.lock
+mise run test
+mise run lint
 ```
 
 See [CLAUDE.md](CLAUDE.md) for architecture and design notes.

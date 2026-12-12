@@ -1,0 +1,20 @@
+# Toolchain and tasks for this repository. CI, local development and the
+# hive Builder run these same tasks, so "how to test this repo" has one
+# definition. CI's matrix overrides the Python version with
+# MISE_PYTHON_VERSION.
+
+[tools]
+python = "3.13"
+uv = "0.13.10"
+
+[tasks.setup]
+description = "Install the locked dependencies"
+run = "uv sync --locked --extra dev"
+
+[tasks.test]
+description = "Run the tests with coverage"
+run = "uv run pytest -v --cov=zwave_js_ui_mcp --cov-report=term-missing"
+
+[tasks.lint]
+description = "Lint and check formatting"
+run = ["uv run ruff check .", "uv run ruff format --check ."]
