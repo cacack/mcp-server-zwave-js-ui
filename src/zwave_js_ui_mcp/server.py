@@ -387,6 +387,40 @@ async def zwave_stop_exclusion() -> dict:
         return await client.stop_exclusion(driver)
 
 
+# --- Log capture: read-only, not in _MUTATING_TOOLS, so it stays available
+# when ZWAVE_JS_READ_ONLY is set. ---
+
+
+@mcp.tool()
+async def zwave_capture_logs(
+    duration_s: float = client.LOG_DEFAULT_DURATION_S,
+    max_entries: int = client.LOG_DEFAULT_MAX_ENTRIES,
+    node_id: int | None = None,
+    level: str | None = None,
+) -> dict:
+    """Capture Z-Wave JS server log entries for a short, bounded window.
+
+    Listens to the server's live log stream and returns once `duration_s`
+    seconds pass or `max_entries` entries are collected. The server keeps no
+    history, so only entries logged during the capture appear; trigger the
+    activity of interest (e.g. a re-interview) while it runs. Needs server
+    schema 31 or later, otherwise an error is raised. `level` only filters what
+    the server already emits; it cannot raise the server's own log verbosity,
+    so an empty result may mean the server log level is higher. The result's
+    `limit_reached` is true when `max_entries` ended the capture early.
+
+    Args:
+        duration_s: Seconds to listen, > 0 and at most 60 (default 10)
+        max_entries: Maximum entries to return, 1 to 1000 (default 200)
+        node_id: Only entries about this node id
+        level: Minimum severity: error, warn, info, http, verbose, debug, silly
+    """
+    async with client.connected_driver() as driver:
+        return await client.capture_logs(
+            driver, duration_s, max_entries, node_id, level
+        )
+
+
 # Tools that change network or device state. When ZWAVE_JS_READ_ONLY is set
 # these are removed from the registry (see _apply_read_only), so a locked-down
 # server never even advertises them.

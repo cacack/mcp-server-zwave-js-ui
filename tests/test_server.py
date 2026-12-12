@@ -51,6 +51,7 @@ _READ_ONLY_TOOLS = {
     "zwave_firmware_update_status",
     "zwave_association_groups",
     "zwave_associations",
+    "zwave_capture_logs",
 }
 
 
