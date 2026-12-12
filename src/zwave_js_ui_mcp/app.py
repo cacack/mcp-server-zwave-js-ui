@@ -1,5 +1,5 @@
-"""The FastMCP instance every tool module registers on."""
+"""The MCPServer instance every tool module registers on."""
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
-mcp = FastMCP("mcp-server-zwave-js-ui")
+mcp = MCPServer("mcp-server-zwave-js-ui")

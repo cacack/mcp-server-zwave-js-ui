@@ -23,9 +23,7 @@ classifiers = [
     "Topic :: Home Automation",
 ]
 dependencies = [
-    # mcp 2.x renamed FastMCP to MCPServer and removed mcp.server.fastmcp,
-    # which server.py imports. Capped until the v2 migration lands.
-    "mcp>=1.0,<2",
+    "mcp>=2.0,<3",
     "zwave-js-server-python>=0.72",
     "aiohttp>=3.9",
 ]
