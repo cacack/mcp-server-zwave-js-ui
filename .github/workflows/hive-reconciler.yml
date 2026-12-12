@@ -22,7 +22,7 @@ permissions: {}
 
 jobs:
   reconciler:
-    uses: cacack/hive/.github/workflows/reconciler.yml@f992a00c4dc87e4e9cb4e9a05706f895be167329 # v0.2.3
+    uses: cacack/hive/.github/workflows/reconciler.yml@ed98ad0de2014099417dd8afbcd5ccf13603da94 # v0.5.0
     permissions:
       contents: read
       issues: write
@@ -31,3 +31,5 @@ jobs:
       planner-workflow: hive-planner.yml
       since: ${{ inputs.since || '2026-12-10' }}
       dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
+      # The hive's own Apps set state labels without a repository role.
+      trusted-apps: cacack-hive-builder, cacack-hive-inspector, cacack-hive-judge
