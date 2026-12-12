@@ -20,7 +20,7 @@ permissions: {}
 jobs:
   judge:
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'inspected'
-    uses: cacack/hive/.github/workflows/judge.yml@ed98ad0de2014099417dd8afbcd5ccf13603da94 # v0.5.0
+    uses: cacack/hive/.github/workflows/judge.yml@0fa1a91bd209b8fc05e21ac5a323567a5bc58859 # v0.5.1
     permissions:
       contents: read
       issues: write
@@ -35,6 +35,9 @@ jobs:
       anthropic-workspace-id: wrkspc_01A9j6yLVqFZQREwhgaYEWqy
       inspector-login: cacack-hive-inspector[bot]
       judge-login: cacack-hive-judge[bot]
+      # The reviewer reads the libraries' source (wheels from main's uv.lock,
+      # hash-checked, never run) to check their real APIs.
+      dependency-lockfile: uv.lock
       # D11: merging ordinary code still asks a person until the device-command
       # split and its structural guard exist. A merge ruling is held.
       auto-merge: false
