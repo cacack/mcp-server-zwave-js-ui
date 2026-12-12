@@ -23,6 +23,8 @@ mise run lint
 ZWAVE_JS_URL=ws://<host>:3000 uv run python -m zwave_js_ui_mcp  # run server (stdio)
 ```
 
+The coverage floor (`--cov-fail-under` in `mise.toml`'s `test` task) only ratchets up; never lower it. It lives in `mise.toml`, not `pyproject.toml`, because automated contributors may edit `pyproject.toml` but can't change `mise.toml`.
+
 ## Architecture
 
 - `src/zwave_js_ui_mcp/server.py` — MCP tool registration (FastMCP). Tools are thin: connect, delegate to a projection, return the dict.
