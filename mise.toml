@@ -17,7 +17,10 @@ run = "uv sync --locked --extra dev"
 
 [tasks.test]
 description = "Run the tests with coverage"
-run = "uv run pytest -v --cov=zwave_js_ui_mcp --cov-report=term-missing"
+# The coverage floor lives here, not in pyproject.toml: the hive Builder may
+# edit pyproject.toml but can never push a change to this file. The floor only
+# ratchets up; never lower it.
+run = "uv run pytest -v --cov=zwave_js_ui_mcp --cov-report=term-missing --cov-fail-under=80"
 
 [tasks.lint]
 description = "Lint and check formatting"
