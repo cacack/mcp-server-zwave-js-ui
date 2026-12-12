@@ -34,9 +34,9 @@ jobs:
       anthropic-service-account-id: svac_01ADe242CbdQh5ReeoKruKJA
       anthropic-workspace-id: wrkspc_01A9j6yLVqFZQREwhgaYEWqy
       reviewer-login: cacack-hive-inspector[bot]
-      # Only a person merges these. commands*.py takes effect once the
-      # device-command code moves into its own modules.
-      human-merge-paths: pyproject.toml, uv.lock, mise.lock, src/zwave_js_ui_mcp/commands*.py
+      # Only a person merges these: dependencies, the toolchain, code that
+      # changes devices, and the test that keeps that code in its place.
+      human-merge-paths: pyproject.toml, uv.lock, mise.lock, src/zwave_js_ui_mcp/commands*.py, tests/test_boundaries.py
     # These exist only in the main-only hive-inspector environment; a reusable
     # workflow gets environment secrets only when the caller passes them.
     secrets:

@@ -12,7 +12,9 @@ Scope is delivered in levels:
 2. **Read/write** (done) — set values, set config parameters, set node name/location, manage associations.
 3. **Admin/lifecycle** (mostly done) — inclusion/exclusion, re-interview, network heal, remove failed node, plus rebuild/firmware status polls. **Triggering OTA firmware still pending** (see below).
 
-Read-only lockdown: setting `ZWAVE_JS_READ_ONLY` (`1`/`true`/`yes`/`on`) makes `server._apply_read_only()` remove every tool in `server._MUTATING_TOOLS` from the FastMCP registry at import, so a locked server never advertises them (the pattern used by `mcp-server-vyos`). Any new mutating tool must be added to `_MUTATING_TOOLS` — a test asserts the mutating and read-only name sets partition the registry.
+Read-only lockdown: setting `ZWAVE_JS_READ_ONLY` (`1`/`true`/`yes`/`on`) makes `server._apply_read_only()` remove every tool in `commands.MUTATING_TOOLS` from the FastMCP registry at import, so a locked server never advertises them (the pattern used by `mcp-server-vyos`).
+
+Device-changing code lives only in `commands.py` (the tools, which register on the shared `app.mcp`) and `commands_client.py` (the library calls). `server.py` and `client.py` only read. `tests/test_boundaries.py` enforces this by parsing the source: `commands.py`'s tools must equal `MUTATING_TOOLS`, read-only modules may call only the library methods in its `READ_ONLY_CALLS`, and only `commands.py` imports `commands_client`. A new device-changing tool goes in `commands.py` and `MUTATING_TOOLS`; its action goes in `commands_client.py`. Those three files are human-merge paths for the hive.
 
 ## Commands
 

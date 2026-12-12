@@ -14,7 +14,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from zwave_js_ui_mcp import server
+from zwave_js_ui_mcp import commands, server
 
 
 def _driver_with_node(node_id=5):
@@ -87,16 +87,16 @@ async def test_node_info_unknown_node_raises(patched_driver):
 
 async def test_set_value_delegates(patched_driver, monkeypatch):
     set_value = AsyncMock(return_value={"status": "SUCCESS"})
-    monkeypatch.setattr(server.client, "set_value", set_value)
-    result = await server.zwave_set_value(5, "5-38-0-targetValue", 99)
+    monkeypatch.setattr(commands.commands_client, "set_value", set_value)
+    result = await commands.zwave_set_value(5, "5-38-0-targetValue", 99)
     assert result == {"status": "SUCCESS"}
     set_value.assert_awaited_once_with(patched_driver, 5, "5-38-0-targetValue", 99)
 
 
 async def test_set_node_name_delegates(patched_driver, monkeypatch):
     set_name = AsyncMock(return_value={"status": "ok"})
-    monkeypatch.setattr(server.client, "set_node_name", set_name)
-    result = await server.zwave_set_node_name(5, "Porch Light")
+    monkeypatch.setattr(commands.commands_client, "set_node_name", set_name)
+    result = await commands.zwave_set_node_name(5, "Porch Light")
     assert result == {"status": "ok"}
     set_name.assert_awaited_once_with(patched_driver, 5, "Porch Light")
 
@@ -110,8 +110,8 @@ async def test_firmware_update_status_delegates(patched_driver, monkeypatch):
 
 async def test_begin_inclusion_delegates(patched_driver, monkeypatch):
     begin = AsyncMock(return_value={"status": "inclusion_started"})
-    monkeypatch.setattr(server.client, "begin_inclusion", begin)
-    result = await server.zwave_begin_inclusion("s2")
+    monkeypatch.setattr(commands.commands_client, "begin_inclusion", begin)
+    result = await commands.zwave_begin_inclusion("s2")
     assert result == {"status": "inclusion_started"}
     begin.assert_awaited_once_with(patched_driver, "s2")
 
