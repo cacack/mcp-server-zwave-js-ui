@@ -20,7 +20,7 @@ permissions: {}
 jobs:
   builder:
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'ready'
-    uses: cacack/hive/.github/workflows/builder.yml@37c996316f8562847f1ebd08fb2034d1b626feed # v0.3.0
+    uses: cacack/hive/.github/workflows/builder.yml@21deb1e7414ae3421c6dd49445032d889a949320 # v0.3.1
     permissions:
       contents: read
       issues: write
