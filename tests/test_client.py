@@ -15,7 +15,7 @@ from unittest.mock import AsyncMock
 import pytest
 from zwave_js_server.const import InclusionStrategy
 
-from zwave_js_ui_mcp import client
+from zwave_js_ui_mcp import client, commands_client
 
 
 class _Status(Enum):
@@ -269,7 +269,7 @@ def test_project_set_value_result_maps_status():
     result = SimpleNamespace(
         status=SimpleNamespace(name="SUCCESS"), message=None, remaining_duration=None
     )
-    assert client.project_set_value_result(result) == {
+    assert commands_client.project_set_value_result(result) == {
         "status": "SUCCESS",
         "message": None,
         "remaining_duration": None,
@@ -280,11 +280,13 @@ def test_project_set_value_result_stringifies_remaining_duration():
     result = SimpleNamespace(
         status=SimpleNamespace(name="WORKING"), message=None, remaining_duration="10s"
     )
-    assert client.project_set_value_result(result)["remaining_duration"] == "10s"
+    assert (
+        commands_client.project_set_value_result(result)["remaining_duration"] == "10s"
+    )
 
 
 def test_project_set_value_result_none_is_queued():
-    assert client.project_set_value_result(None) == {
+    assert commands_client.project_set_value_result(None) == {
         "status": "QUEUED",
         "message": None,
         "remaining_duration": None,
@@ -293,7 +295,7 @@ def test_project_set_value_result_none_is_queued():
 
 def test_project_set_config_result_without_supervision():
     result = SimpleNamespace(status=SimpleNamespace(name="ACCEPTED"), result=None)
-    assert client.project_set_config_result(result) == {
+    assert commands_client.project_set_config_result(result) == {
         "status": "ACCEPTED",
         "supervision": None,
     }
@@ -304,7 +306,7 @@ def test_project_set_config_result_with_supervision():
         status=SimpleNamespace(name="ACCEPTED"),
         result=SimpleNamespace(status=SimpleNamespace(name="SUCCESS")),
     )
-    assert client.project_set_config_result(result)["supervision"] == "SUCCESS"
+    assert commands_client.project_set_config_result(result)["supervision"] == "SUCCESS"
 
 
 def test_project_association_group():
@@ -365,7 +367,7 @@ async def test_set_value_delegates_and_projects():
     driver, node = _action_driver(
         values={"5-38-0-targetValue": val}, async_set_value=_set_value_ok()
     )
-    result = await client.set_value(driver, 5, "5-38-0-targetValue", 99)
+    result = await commands_client.set_value(driver, 5, "5-38-0-targetValue", 99)
     assert result["status"] == "SUCCESS"
     # the resolved Value object is passed, not the value_id string
     node.async_set_value.assert_awaited_once_with(val, 99, wait_for_result=True)
@@ -374,13 +376,13 @@ async def test_set_value_delegates_and_projects():
 async def test_set_value_unknown_node_raises():
     driver, _ = _action_driver()
     with pytest.raises(ValueError, match="No node with id 99"):
-        await client.set_value(driver, 99, "x", 1)
+        await commands_client.set_value(driver, 99, "x", 1)
 
 
 async def test_set_value_unknown_value_id_raises():
     driver, _ = _action_driver(values={}, async_set_value=_set_value_ok())
     with pytest.raises(ValueError, match="No value 'x-1-0' on node 5"):
-        await client.set_value(driver, 5, "x-1-0", 1)
+        await commands_client.set_value(driver, 5, "x-1-0", 1)
 
 
 async def test_set_value_unwriteable_raises():
@@ -389,7 +391,7 @@ async def test_set_value_unwriteable_raises():
         values={"5-38-0-currentValue": val}, async_set_value=_set_value_ok()
     )
     with pytest.raises(ValueError, match="is not writeable"):
-        await client.set_value(driver, 5, "5-38-0-currentValue", 1)
+        await commands_client.set_value(driver, 5, "5-38-0-currentValue", 1)
     node.async_set_value.assert_not_awaited()
 
 
@@ -399,7 +401,7 @@ async def test_set_value_out_of_range_raises():
         values={"5-38-0-targetValue": val}, async_set_value=_set_value_ok()
     )
     with pytest.raises(ValueError, match="above maximum 99"):
-        await client.set_value(driver, 5, "5-38-0-targetValue", 200)
+        await commands_client.set_value(driver, 5, "5-38-0-targetValue", 200)
     node.async_set_value.assert_not_awaited()
 
 
@@ -408,7 +410,7 @@ async def test_set_value_allows_boolean_regardless_of_range():
     driver, node = _action_driver(
         values={"5-37-0-targetValue": val}, async_set_value=_set_value_ok()
     )
-    await client.set_value(driver, 5, "5-37-0-targetValue", True)
+    await commands_client.set_value(driver, 5, "5-37-0-targetValue", True)
     node.async_set_value.assert_awaited_once_with(val, True, wait_for_result=True)
 
 
@@ -426,7 +428,7 @@ async def test_set_config_parameter_delegates_and_projects():
         get_configuration_values=lambda: {"5-112-0-3": cv},
         async_set_raw_config_parameter_value=_set_config_ok(),
     )
-    result = await client.set_config_parameter(driver, 5, 3, 10, bitmask=None)
+    result = await commands_client.set_config_parameter(driver, 5, 3, 10, bitmask=None)
     assert result == {"status": "ACCEPTED", "supervision": None}
     node.async_set_raw_config_parameter_value.assert_awaited_once_with(10, 3, None)
 
@@ -437,7 +439,7 @@ async def test_set_config_parameter_unknown_raises():
         async_set_raw_config_parameter_value=_set_config_ok(),
     )
     with pytest.raises(ValueError, match="No configuration parameter 7 on node 5"):
-        await client.set_config_parameter(driver, 5, 7, 1)
+        await commands_client.set_config_parameter(driver, 5, 7, 1)
     node.async_set_raw_config_parameter_value.assert_not_awaited()
 
 
@@ -448,20 +450,20 @@ async def test_set_config_parameter_out_of_range_raises():
         async_set_raw_config_parameter_value=_set_config_ok(),
     )
     with pytest.raises(ValueError, match="above maximum 100"):
-        await client.set_config_parameter(driver, 5, 3, 500)
+        await commands_client.set_config_parameter(driver, 5, 3, 500)
     node.async_set_raw_config_parameter_value.assert_not_awaited()
 
 
 async def test_set_node_name_delegates():
     driver, node = _action_driver(async_set_name=AsyncMock(return_value=None))
-    result = await client.set_node_name(driver, 5, "Porch Light")
+    result = await commands_client.set_node_name(driver, 5, "Porch Light")
     assert result == {"status": "ok", "node_id": 5, "name": "Porch Light"}
     node.async_set_name.assert_awaited_once_with("Porch Light")
 
 
 async def test_set_node_location_delegates():
     driver, node = _action_driver(async_set_location=AsyncMock(return_value=None))
-    result = await client.set_node_location(driver, 5, "Porch")
+    result = await commands_client.set_node_location(driver, 5, "Porch")
     assert result == {"status": "ok", "node_id": 5, "location": "Porch"}
     node.async_set_location.assert_awaited_once_with("Porch")
 
@@ -515,7 +517,7 @@ async def test_get_associations_projects_targets():
 async def test_add_association_delegates():
     controller = SimpleNamespace(async_add_associations=AsyncMock(return_value=None))
     driver, _ = _action_driver(controller=controller)
-    result = await client.add_association(driver, 5, 2, 8)
+    result = await commands_client.add_association(driver, 5, 2, 8)
     assert result == {"status": "added", "node_id": 5, "group": 2}
     call = controller.async_add_associations.await_args
     assert call.args[1] == 2  # group
@@ -526,14 +528,14 @@ async def test_add_association_delegates():
 async def test_remove_association_delegates():
     controller = SimpleNamespace(async_remove_associations=AsyncMock(return_value=None))
     driver, _ = _action_driver(controller=controller)
-    result = await client.remove_association(driver, 5, 2, 8)
+    result = await commands_client.remove_association(driver, 5, 2, 8)
     assert result == {"status": "removed", "node_id": 5, "group": 2}
     controller.async_remove_associations.assert_awaited_once()
 
 
 async def test_reinterview_node_delegates():
     driver, node = _action_driver(async_refresh_info=AsyncMock(return_value=None))
-    result = await client.reinterview_node(driver, 5)
+    result = await commands_client.reinterview_node(driver, 5)
     assert result == {"status": "started", "node_id": 5}
     node.async_refresh_info.assert_awaited_once()
 
@@ -541,7 +543,7 @@ async def test_reinterview_node_delegates():
 async def test_rebuild_node_routes_reports_success():
     controller = SimpleNamespace(async_rebuild_node_routes=AsyncMock(return_value=True))
     driver, node = _action_driver(controller=controller)
-    result = await client.rebuild_node_routes(driver, 5)
+    result = await commands_client.rebuild_node_routes(driver, 5)
     assert result == {"node_id": 5, "success": True}
     controller.async_rebuild_node_routes.assert_awaited_once_with(node)
 
@@ -551,7 +553,7 @@ async def test_begin_rebuilding_routes():
         async_begin_rebuilding_routes=AsyncMock(return_value=True)
     )
     driver, _ = _action_driver(controller=controller)
-    assert await client.begin_rebuilding_routes(driver) == {
+    assert await commands_client.begin_rebuilding_routes(driver) == {
         "status": "started",
         "success": True,
     }
@@ -562,7 +564,7 @@ async def test_stop_rebuilding_routes():
         async_stop_rebuilding_routes=AsyncMock(return_value=True)
     )
     driver, _ = _action_driver(controller=controller)
-    assert await client.stop_rebuilding_routes(driver) == {
+    assert await commands_client.stop_rebuilding_routes(driver) == {
         "status": "stopped",
         "success": True,
     }
@@ -571,7 +573,7 @@ async def test_stop_rebuilding_routes():
 async def test_remove_failed_node_delegates():
     controller = SimpleNamespace(async_remove_failed_node=AsyncMock(return_value=None))
     driver, node = _action_driver(controller=controller)
-    result = await client.remove_failed_node(driver, 5)
+    result = await commands_client.remove_failed_node(driver, 5)
     assert result == {"status": "removed", "node_id": 5}
     controller.async_remove_failed_node.assert_awaited_once_with(node)
 
@@ -579,7 +581,7 @@ async def test_remove_failed_node_delegates():
 async def test_begin_inclusion_maps_strategy():
     controller = SimpleNamespace(async_begin_inclusion=AsyncMock(return_value=True))
     driver, _ = _action_driver(controller=controller)
-    result = await client.begin_inclusion(driver, "s2")
+    result = await commands_client.begin_inclusion(driver, "s2")
     assert result == {
         "status": "inclusion_started",
         "strategy": "s2",
@@ -594,14 +596,14 @@ async def test_begin_inclusion_rejects_unknown_strategy():
     controller = SimpleNamespace(async_begin_inclusion=AsyncMock())
     driver, _ = _action_driver(controller=controller)
     with pytest.raises(ValueError, match="Unknown inclusion strategy"):
-        await client.begin_inclusion(driver, "bogus")
+        await commands_client.begin_inclusion(driver, "bogus")
     controller.async_begin_inclusion.assert_not_awaited()
 
 
 async def test_stop_inclusion():
     controller = SimpleNamespace(async_stop_inclusion=AsyncMock(return_value=True))
     driver, _ = _action_driver(controller=controller)
-    assert await client.stop_inclusion(driver) == {
+    assert await commands_client.stop_inclusion(driver) == {
         "status": "inclusion_stopped",
         "success": True,
     }
@@ -610,7 +612,7 @@ async def test_stop_inclusion():
 async def test_begin_exclusion():
     controller = SimpleNamespace(async_begin_exclusion=AsyncMock(return_value=True))
     driver, _ = _action_driver(controller=controller)
-    assert await client.begin_exclusion(driver) == {
+    assert await commands_client.begin_exclusion(driver) == {
         "status": "exclusion_started",
         "success": True,
     }
@@ -619,7 +621,7 @@ async def test_begin_exclusion():
 async def test_stop_exclusion():
     controller = SimpleNamespace(async_stop_exclusion=AsyncMock(return_value=True))
     driver, _ = _action_driver(controller=controller)
-    assert await client.stop_exclusion(driver) == {
+    assert await commands_client.stop_exclusion(driver) == {
         "status": "exclusion_stopped",
         "success": True,
     }
