@@ -1,10 +1,10 @@
 # Toolchain and tasks for this repository. CI, local development and the
 # hive Builder run these same tasks, so "how to test this repo" has one
-# definition. CI's matrix overrides the Python version with
-# MISE_PYTHON_VERSION.
+# definition. The first Python is the default; CI's matrix picks the
+# other with MISE_PYTHON_VERSION, so both are locked.
 
 [tools]
-python = "3.13"
+python = ["3.13", "3.12"]
 uv = "0.13.10"
 
 [tasks.setup]
