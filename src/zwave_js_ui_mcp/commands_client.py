@@ -111,9 +111,16 @@ async def set_value(
 
 
 def _find_config_value(node: Node, parameter: int, bitmask: int | None) -> Any:
-    """The configuration value matching a parameter number and bit mask, or None."""
+    """The root-endpoint configuration value for a parameter and bit mask, or None.
+
+    Root endpoint only, because the library write helper looks there too.
+    """
     for cv in node.get_configuration_values().values():
-        if cv.property_ == parameter and cv.property_key == bitmask:
+        if (
+            cv.endpoint == 0
+            and cv.property_ == parameter
+            and cv.property_key == bitmask
+        ):
             return cv
     return None
 
