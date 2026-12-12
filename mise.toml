@@ -1,0 +1,27 @@
+# Toolchain and tasks for this repository. CI, local development and the
+# hive Builder run these same tasks, so "how to test this repo" has one
+# definition. The first Python is the default; CI's matrix picks the
+# other with MISE_PYTHON_VERSION, so both are locked.
+
+[tools]
+python = ["3.13", "3.12"]
+uv = "0.13.10"
+
+# uv uses the Python mise selected, not the newest one it can find.
+[env]
+UV_PYTHON = "python"
+
+[tasks.setup]
+description = "Install the locked dependencies"
+run = "uv sync --locked --extra dev"
+
+[tasks.test]
+description = "Run the tests with coverage"
+# The coverage floor lives here, not in pyproject.toml: the hive Builder may
+# edit pyproject.toml but can never push a change to this file. The floor only
+# ratchets up; never lower it.
+run = "uv run pytest -v --cov=zwave_js_ui_mcp --cov-report=term-missing --cov-fail-under=80"
+
+[tasks.lint]
+description = "Lint and check formatting"
+run = ["uv run ruff check .", "uv run ruff format --check ."]

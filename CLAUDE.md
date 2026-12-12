@@ -17,11 +17,13 @@ Read-only lockdown: setting `ZWAVE_JS_READ_ONLY` (`1`/`true`/`yes`/`on`) makes `
 ## Commands
 
 ```bash
-uv sync --extra dev            # create .venv from uv.lock (matches CI's --locked)
-uv run pytest
-uv run ruff check . && uv run ruff format --check .
+mise run setup                 # .venv from uv.lock (uv sync --locked, as CI)
+mise run test                  # what CI runs; tasks live in mise.toml
+mise run lint
 ZWAVE_JS_URL=ws://<host>:3000 uv run python -m zwave_js_ui_mcp  # run server (stdio)
 ```
+
+The coverage floor (`--cov-fail-under` in `mise.toml`'s `test` task) only ratchets up; never lower it. It lives in `mise.toml`, not `pyproject.toml`, because automated contributors may edit `pyproject.toml` but can't change `mise.toml`.
 
 ## Architecture
 
