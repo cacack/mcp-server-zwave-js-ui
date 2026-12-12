@@ -21,7 +21,7 @@ jobs:
   builder:
     # ready starts a build; rework (from a maintainer or the Inspector) a rework.
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON('["ready", "rework"]'), github.event.label.name)
-    uses: cacack/hive/.github/workflows/builder.yml@73f33a8e6e397edf8f2a8050b10aaf16a8ecd1f9 # v0.5.2
+    uses: cacack/hive/.github/workflows/builder.yml@b4fab643a40847d5d8ba2cb74ee13554735337f3 # v0.5.3
     permissions:
       contents: read
       issues: write
@@ -33,12 +33,6 @@ jobs:
       anthropic-federation-rule-id: fdrl_01R9AKTGnFJQn72FPYWxbDt8
       anthropic-service-account-id: svac_01ADe242CbdQh5ReeoKruKJA
       anthropic-workspace-id: wrkspc_01A9j6yLVqFZQREwhgaYEWqy
-      # Dependency and toolchain changes stay with people: a new or changed
-      # package needs a uv.lock change, and mise.lock pins tool checksums.
-      protected-paths: uv.lock, mise.lock
-      # The Inspector's and the Judge's rework requests count, as a
-      # maintainer's does.
-      trusted-reviewer-apps: cacack-hive-inspector, cacack-hive-judge
     # These exist only in the main-only hive-builder environment. A reusable
     # workflow gets environment secrets only when the caller passes them by
     # name; hive's act job, which names that environment, receives them.

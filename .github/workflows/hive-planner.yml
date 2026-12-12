@@ -23,7 +23,7 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       github.event.action == 'opened' ||
       github.event.label.name == 'needs-triage'
-    uses: cacack/hive/.github/workflows/planner.yml@73f33a8e6e397edf8f2a8050b10aaf16a8ecd1f9 # v0.5.2
+    uses: cacack/hive/.github/workflows/planner.yml@b4fab643a40847d5d8ba2cb74ee13554735337f3 # v0.5.3
     permissions:
       contents: read
       issues: write
