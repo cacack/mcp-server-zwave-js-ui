@@ -91,7 +91,7 @@ jobs:
         fail-on-severity: high
         allow-licenses: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0, 0BSD, CC0-1.0, Unlicense, PSF-2.0
         # cacack/hive is AGPL-3.0 but only runs as CI reusable workflows, never shipped in the package
-        allow-dependencies-licenses: pkg:githubactions/cacack/hive/.github/workflows/planner.yml, pkg:githubactions/cacack/hive/.github/workflows/reconciler.yml, pkg:githubactions/cacack/hive/.github/workflows/builder.yml
+        allow-dependencies-licenses: pkg:githubactions/cacack/hive/.github/workflows/planner.yml, pkg:githubactions/cacack/hive/.github/workflows/reconciler.yml, pkg:githubactions/cacack/hive/.github/workflows/builder.yml, pkg:githubactions/cacack/hive/.github/workflows/inspector.yml
 
   ci-success:
     name: CI Success

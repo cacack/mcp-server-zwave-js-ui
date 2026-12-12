@@ -1,0 +1,44 @@
+name: Hive Inspector
+
+# The hive Inspector: an independent review of each Builder pull request,
+# read-only and on a different model. It posts the review as the
+# cacack-hive-inspector App, asks the Builder for a rework on serious
+# findings, and marks human-merge paths. Its key lives in the main-only
+# hive-inspector environment.
+
+on:
+  issues:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Issue whose Builder pull request to review
+        type: number
+        required: true
+
+permissions: {}
+
+jobs:
+  inspector:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'in-review'
+    uses: cacack/hive/.github/workflows/inspector.yml@2579a46d7adeb82e5ced6f9c81aff0953669b122 # v0.4.1
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      id-token: write
+    with:
+      issue-number: ${{ fromJSON(github.event.issue.number || inputs.issue) }}
+      anthropic-organization-id: 1ad87528-1f7c-4f9c-bf30-7f02422df021
+      anthropic-federation-rule-id: fdrl_01R9AKTGnFJQn72FPYWxbDt8
+      anthropic-service-account-id: svac_01ADe242CbdQh5ReeoKruKJA
+      anthropic-workspace-id: wrkspc_01A9j6yLVqFZQREwhgaYEWqy
+      reviewer-login: cacack-hive-inspector[bot]
+      # Only a person merges these. commands*.py takes effect once the
+      # device-command code moves into its own modules.
+      human-merge-paths: pyproject.toml, uv.lock, mise.lock, src/zwave_js_ui_mcp/commands*.py
+    # These exist only in the main-only hive-inspector environment; a reusable
+    # workflow gets environment secrets only when the caller passes them.
+    secrets:
+      INSPECTOR_APP_ID: ${{ secrets.INSPECTOR_APP_ID }}
+      INSPECTOR_PRIVATE_KEY: ${{ secrets.INSPECTOR_PRIVATE_KEY }}
