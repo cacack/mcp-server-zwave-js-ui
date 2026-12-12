@@ -21,7 +21,7 @@ permissions: {}
 jobs:
   inspector:
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'in-review'
-    uses: cacack/hive/.github/workflows/inspector.yml@73f33a8e6e397edf8f2a8050b10aaf16a8ecd1f9 # v0.5.2
+    uses: cacack/hive/.github/workflows/inspector.yml@b4fab643a40847d5d8ba2cb74ee13554735337f3 # v0.5.3
     permissions:
       contents: read
       issues: write
@@ -33,13 +33,6 @@ jobs:
       anthropic-federation-rule-id: fdrl_01R9AKTGnFJQn72FPYWxbDt8
       anthropic-service-account-id: svac_01ADe242CbdQh5ReeoKruKJA
       anthropic-workspace-id: wrkspc_01A9j6yLVqFZQREwhgaYEWqy
-      reviewer-login: cacack-hive-inspector[bot]
-      # The reviewer reads the libraries' source (wheels from main's uv.lock,
-      # hash-checked, never run) to check their real APIs.
-      dependency-lockfile: uv.lock
-      # Only a person merges these: dependencies, the toolchain, code that
-      # changes devices, and the test that keeps that code in its place.
-      human-merge-paths: pyproject.toml, uv.lock, mise.lock, src/zwave_js_ui_mcp/commands*.py, tests/test_boundaries.py
     # These exist only in the main-only hive-inspector environment; a reusable
     # workflow gets environment secrets only when the caller passes them.
     secrets:

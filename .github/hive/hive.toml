@@ -1,0 +1,34 @@
+# The hive's policy for this repository (read from main only). Every role
+# but the Planner reads it; an invalid file stops them all, so watch the
+# first run after any edit.
+
+[apps]
+builder = "cacack-hive-builder"
+inspector = "cacack-hive-inspector"
+judge = "cacack-hive-judge"
+
+[builder]
+# Dependency and toolchain changes stay with people: a new or changed
+# package needs a uv.lock change, and mise.lock pins tool checksums.
+protected_paths = ["uv.lock", "mise.lock"]
+
+[review]
+# The reviewers read the libraries' source (wheels from main's uv.lock,
+# hash-checked, never run) to check their real APIs.
+dependency_lockfile = "uv.lock"
+
+[merge]
+# D11: ordinary code merges on the Judge's ruling. Its gates: the coverage
+# floor (mise.toml), the device-command split and its boundary test (#57),
+# and the paths below. A pull request touching one gets human-merge, and
+# the scripted veto holds it for a person.
+ordinary = "auto"
+# Only a person merges these: dependencies, the toolchain, code that
+# changes devices, and the test that keeps that code in its place.
+human_merge_paths = [
+  "pyproject.toml",
+  "uv.lock",
+  "mise.lock",
+  "src/zwave_js_ui_mcp/commands*.py",
+  "tests/test_boundaries.py",
+]

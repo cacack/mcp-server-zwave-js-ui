@@ -20,7 +20,7 @@ permissions: {}
 jobs:
   judge:
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'inspected'
-    uses: cacack/hive/.github/workflows/judge.yml@73f33a8e6e397edf8f2a8050b10aaf16a8ecd1f9 # v0.5.2
+    uses: cacack/hive/.github/workflows/judge.yml@b4fab643a40847d5d8ba2cb74ee13554735337f3 # v0.5.3
     permissions:
       contents: read
       issues: write
@@ -33,17 +33,6 @@ jobs:
       anthropic-federation-rule-id: fdrl_01R9AKTGnFJQn72FPYWxbDt8
       anthropic-service-account-id: svac_01ADe242CbdQh5ReeoKruKJA
       anthropic-workspace-id: wrkspc_01A9j6yLVqFZQREwhgaYEWqy
-      inspector-login: cacack-hive-inspector[bot]
-      judge-login: cacack-hive-judge[bot]
-      # The reviewer reads the libraries' source (wheels from main's uv.lock,
-      # hash-checked, never run) to check their real APIs.
-      dependency-lockfile: uv.lock
-      # D11: ordinary code merges on the Judge's ruling once its gates exist:
-      # the coverage floor (mise.toml), the device-command split and its
-      # boundary test (#57), and human-merge paths. A PR that touches device
-      # code, dependencies, the toolchain or the boundary test gets
-      # human-merge, and the scripted veto holds it for a person.
-      auto-merge: true
     secrets:
       JUDGE_APP_ID: ${{ secrets.JUDGE_APP_ID }}
       JUDGE_PRIVATE_KEY: ${{ secrets.JUDGE_PRIVATE_KEY }}
