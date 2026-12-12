@@ -45,7 +45,13 @@ def _tree(name: str) -> ast.Module:
 
 
 def _read_only_modules() -> list[str]:
-    return sorted(p.name for p in PKG.glob("*.py") if p.name not in COMMAND_MODULES)
+    """Every module in the package, subpackages included, except the two
+    command modules."""
+    return sorted(
+        str(p.relative_to(PKG))
+        for p in PKG.rglob("*.py")
+        if str(p.relative_to(PKG)) not in COMMAND_MODULES
+    )
 
 
 def _tool_names(tree: ast.Module) -> set[str]:
@@ -61,8 +67,24 @@ def _tool_names(tree: ast.Module) -> set[str]:
     return names
 
 
+DYNAMIC_ATTR = frozenset({"getattr", "setattr", "delattr"})
+DYNAMIC_CODE = frozenset({"eval", "exec", "compile", "__import__"})
+
+
 def _attributes(tree: ast.Module) -> set[str]:
-    return {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
+    """Attribute names used, including literal names passed to getattr."""
+    names = {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
+    for n in ast.walk(tree):
+        if (
+            isinstance(n, ast.Call)
+            and isinstance(n.func, ast.Name)
+            and n.func.id in DYNAMIC_ATTR
+            and len(n.args) > 1
+            and isinstance(n.args[1], ast.Constant)
+            and isinstance(n.args[1].value, str)
+        ):
+            names.add(n.args[1].value)
+    return names
 
 
 def _imported_modules(tree: ast.Module) -> set[str]:
@@ -134,3 +156,21 @@ def test_read_only_modules_use_commands_only_for_the_tool_list():
             ):
                 used = {alias.name for alias in node.names}
                 assert used <= {"MUTATING_TOOLS"}, f"{name} imports {sorted(used)}"
+
+
+def test_read_only_modules_name_attributes_literally():
+    """A computed attribute name (getattr(node, "async_set_" + x)) or dynamic
+    code would hide a device-changing call from the checks above."""
+    for name in _read_only_modules():
+        for node in ast.walk(_tree(name)):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                if node.func.id in DYNAMIC_CODE:
+                    raise AssertionError(f"{name} uses {node.func.id}()")
+                if node.func.id in DYNAMIC_ATTR:
+                    arg = node.args[1] if len(node.args) > 1 else None
+                    assert isinstance(arg, ast.Constant) and isinstance(
+                        arg.value, str
+                    ), f"{name} line {node.lineno}: {node.func.id} with a computed name"
+        assert "importlib" not in _imported_modules(_tree(name)), (
+            f"{name} imports importlib"
+        )
