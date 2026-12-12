@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/cacack/mcp-server-zwave-js-ui/compare/v0.5.0...v0.5.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* make set_value and set_config_parameter work on real nodes ([bb09e9c](https://github.com/cacack/mcp-server-zwave-js-ui/commit/bb09e9ccfaae0b1a4bf171ec15298354fd623bd1))
+
 ## [0.5.0](https://github.com/cacack/mcp-server-zwave-js-ui/compare/v0.4.1...v0.5.0) (2026-12-12)
 
 
