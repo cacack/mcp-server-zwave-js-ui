@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0](https://github.com/cacack/mcp-server-zwave-js-ui/compare/v0.4.1...v0.5.0) (2026-12-12)
+
+
+### Features
+
+* add zwave_capture_logs tool for bounded log capture ([89f4ca0](https://github.com/cacack/mcp-server-zwave-js-ui/commit/89f4ca0e14aa71c2563c1f9badf93632b75a768b))
+* add zwave_capture_logs tool for bounded log capture ([cf65c99](https://github.com/cacack/mcp-server-zwave-js-ui/commit/cf65c992868c80debada9250ab266716688da0f0))
+
+
+### Bug Fixes
+
+* **deps:** migrate to the mcp 2.x MCPServer API ([1f3bb21](https://github.com/cacack/mcp-server-zwave-js-ui/commit/1f3bb21da1a72f607a775d02714274db80e3512b))
+
 ## [0.4.1](https://github.com/cacack/mcp-server-zwave-js-ui/compare/v0.4.0...v0.4.1) (2026-08-02)
 
 
