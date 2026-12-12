@@ -35,3 +35,9 @@ jobs:
       # Dependency changes stay with people: a new or changed package needs
       # a uv.lock change, which the Builder can't push.
       protected-paths: uv.lock
+    # These exist only in the main-only hive-builder environment. A reusable
+    # workflow gets environment secrets only when the caller passes them by
+    # name; hive's act job, which names that environment, receives them.
+    secrets:
+      BUILDER_APP_ID: ${{ secrets.BUILDER_APP_ID }}
+      BUILDER_PRIVATE_KEY: ${{ secrets.BUILDER_PRIVATE_KEY }}
