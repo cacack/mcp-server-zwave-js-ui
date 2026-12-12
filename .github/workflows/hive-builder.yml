@@ -21,7 +21,7 @@ jobs:
   builder:
     # ready starts a build; rework (from a maintainer or the Inspector) a rework.
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON('["ready", "rework"]'), github.event.label.name)
-    uses: cacack/hive/.github/workflows/builder.yml@0fa1a91bd209b8fc05e21ac5a323567a5bc58859 # v0.5.1
+    uses: cacack/hive/.github/workflows/builder.yml@73f33a8e6e397edf8f2a8050b10aaf16a8ecd1f9 # v0.5.2
     permissions:
       contents: read
       issues: write
