@@ -38,9 +38,12 @@ jobs:
       # The reviewer reads the libraries' source (wheels from main's uv.lock,
       # hash-checked, never run) to check their real APIs.
       dependency-lockfile: uv.lock
-      # D11: merging ordinary code still asks a person until the device-command
-      # split and its structural guard exist. A merge ruling is held.
-      auto-merge: false
+      # D11: ordinary code merges on the Judge's ruling once its gates exist:
+      # the coverage floor (mise.toml), the device-command split and its
+      # boundary test (#57), and human-merge paths. A PR that touches device
+      # code, dependencies, the toolchain or the boundary test gets
+      # human-merge, and the scripted veto holds it for a person.
+      auto-merge: true
     secrets:
       JUDGE_APP_ID: ${{ secrets.JUDGE_APP_ID }}
       JUDGE_PRIVATE_KEY: ${{ secrets.JUDGE_PRIVATE_KEY }}
