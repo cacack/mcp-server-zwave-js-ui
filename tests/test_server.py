@@ -138,3 +138,21 @@ async def test_apply_read_only_is_noop_when_writable(restore_registry):
     server._apply_read_only()  # writable fixture leaves ZWAVE_JS_READ_ONLY unset
     after = {t.name for t in await server.mcp.list_tools()}
     assert before == after == _READ_ONLY_TOOLS | server._MUTATING_TOOLS
+
+
+async def test_set_value_schema_is_typed():
+    tool = next(t for t in await server.mcp.list_tools() if t.name == "zwave_set_value")
+    schema = tool.input_schema["properties"]["value"]
+    types = [opt["type"] for opt in schema["anyOf"]]
+    assert set(types) == {"boolean", "integer", "number", "string"}
+
+
+async def test_set_value_bool_reaches_driver_as_bool(patched_driver, monkeypatch):
+    set_value = AsyncMock(return_value={"status": "SUCCESS"})
+    monkeypatch.setattr(commands.commands_client, "set_value", set_value)
+    await server.mcp.call_tool(
+        "zwave_set_value",
+        {"node_id": 5, "value_id": "5-37-0-targetValue", "value": True},
+    )
+    sent = set_value.await_args.args[3]
+    assert sent is True

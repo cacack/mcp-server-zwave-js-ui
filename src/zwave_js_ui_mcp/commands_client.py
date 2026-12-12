@@ -15,9 +15,11 @@ from __future__ import annotations
 from typing import Any
 
 from zwave_js_server.const import InclusionStrategy
+from zwave_js_server.exceptions import InvalidNewValue, NotFoundError, SetValueFailed
 from zwave_js_server.model.association import AssociationAddress
 from zwave_js_server.model.driver import Driver
 from zwave_js_server.model.node import Node
+from zwave_js_server.util.node import async_set_config_parameter
 
 from zwave_js_ui_mcp.client import get_node
 
@@ -39,7 +41,7 @@ def project_set_value_result(result: Any) -> dict:
 
 
 def project_set_config_result(result: Any) -> dict:
-    """Outcome of a setRawConfigParameterValue command as a plain dict."""
+    """Outcome of a config parameter write (a SetConfigParameterResult)."""
     inner = getattr(result, "result", None)
     supervision = getattr(getattr(inner, "status", None), "name", None)
     return {"status": result.status.name, "supervision": supervision}
@@ -64,14 +66,37 @@ def _check_numeric_range(metadata: Any, new_value: Any, target: str) -> None:
         raise ValueError(f"{target}: {new_value} is above maximum {metadata.max}")
 
 
+def _check_type(metadata: Any, new_value: Any, target: str) -> None:
+    """Raise ValueError if new_value's type contradicts the metadata type.
+
+    Only the plain "boolean", "number" and "string" metadata types are
+    enforced; others (buffers, arrays, "any") are left to the device.
+    """
+    expected = getattr(metadata, "type", None)
+    is_bool = isinstance(new_value, bool)
+    if expected == "boolean":
+        ok = is_bool
+    elif expected == "number":
+        ok = isinstance(new_value, (int, float)) and not is_bool
+    elif expected == "string":
+        ok = isinstance(new_value, str)
+    else:
+        return
+    if not ok:
+        raise ValueError(
+            f"{target} expects a {expected} but got "
+            f"{type(new_value).__name__} ({new_value!r})"
+        )
+
+
 async def set_value(
     driver: Driver, node_id: int, value_id: str, new_value: Any
 ) -> dict:
     """Set a node value by value_id and report the command outcome.
 
     Validates against the value's live metadata: raises ValueError if the node
-    or value_id is unknown, the value is not writeable, or a numeric value is
-    out of the metadata's range.
+    or value_id is unknown, the value is not writeable, its type contradicts the
+    metadata type, or a numeric value is out of the metadata's range.
     """
     node = get_node(driver, node_id)
     value = node.values.get(value_id)
@@ -79,15 +104,23 @@ async def set_value(
         raise ValueError(f"No value {value_id!r} on node {node_id}")
     target = f"Value {value_id!r}"
     _check_writeable(value.metadata, target)
+    _check_type(value.metadata, new_value, target)
     _check_numeric_range(value.metadata, new_value, target)
     result = await node.async_set_value(value, new_value, wait_for_result=True)
     return project_set_value_result(result)
 
 
 def _find_config_value(node: Node, parameter: int, bitmask: int | None) -> Any:
-    """The configuration value matching a parameter number and bit mask, or None."""
+    """The root-endpoint configuration value for a parameter and bit mask, or None.
+
+    Root endpoint only, because the library write helper looks there too.
+    """
     for cv in node.get_configuration_values().values():
-        if cv.property_ == parameter and cv.property_key == bitmask:
+        if (
+            cv.endpoint == 0
+            and cv.property_ == parameter
+            and cv.property_key == bitmask
+        ):
             return cv
     return None
 
@@ -105,7 +138,7 @@ async def set_config_parameter(
     project_node_config); `bitmask` is the optional partial-parameter bit mask
     (its `property_key`). Validates against the parameter's live metadata:
     raises ValueError if the node or parameter is unknown, the parameter is not
-    writeable, or the value is out of range.
+    writeable, the value is out of range, or the device rejects the write.
     """
     node = get_node(driver, node_id)
     cv = _find_config_value(node, parameter, bitmask)
@@ -117,9 +150,20 @@ async def set_config_parameter(
     target = f"Parameter {parameter}"
     _check_writeable(cv.metadata, target)
     _check_numeric_range(cv.metadata, new_value, target)
-    result = await node.async_set_raw_config_parameter_value(
-        new_value, parameter, bitmask
-    )
+    # The library helper writes through node.async_set_value, so size and
+    # format come from the node's metadata. (The raw API can't take a bitmask
+    # together with an explicit size and format, so it is not used here.)
+    try:
+        _, result = await async_set_config_parameter(
+            node, new_value, parameter, property_key=bitmask
+        )
+    except (
+        SetValueFailed,
+        NotFoundError,
+        InvalidNewValue,
+        NotImplementedError,
+    ) as exc:
+        raise ValueError(f"{target}: {exc}") from exc
     return project_set_config_result(result)
 
 

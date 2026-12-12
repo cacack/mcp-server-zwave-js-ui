@@ -17,7 +17,9 @@ from zwave_js_ui_mcp.app import mcp
 
 
 @mcp.tool()
-async def zwave_set_value(node_id: int, value_id: str, value: object) -> dict:
+async def zwave_set_value(
+    node_id: int, value_id: str, value: bool | int | float | str
+) -> dict:
     """Set a Z-Wave value and report the command outcome.
 
     `value_id` is the id from zwave_node_values (e.g. "5-38-0-targetValue").
