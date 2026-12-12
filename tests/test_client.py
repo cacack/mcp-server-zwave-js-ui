@@ -14,6 +14,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 from zwave_js_server.const import InclusionStrategy
+from zwave_js_server.exceptions import SetValueFailed
 
 from zwave_js_ui_mcp import client, commands_client
 
@@ -422,15 +423,72 @@ def _set_config_ok():
     )
 
 
-async def test_set_config_parameter_delegates_and_projects():
-    cv = _cfg_value(prop=3, min=0, max=100)
+async def test_set_config_parameter_uses_library_helper(monkeypatch):
+    cv = _cfg_value(prop=24, min=0, max=2)
     driver, node = _action_driver(
-        get_configuration_values=lambda: {"5-112-0-3": cv},
+        get_configuration_values=lambda: {"5-112-0-24": cv},
         async_set_raw_config_parameter_value=_set_config_ok(),
     )
-    result = await commands_client.set_config_parameter(driver, 5, 3, 10, bitmask=None)
+    helper = AsyncMock(
+        return_value=(
+            cv,
+            SimpleNamespace(status=SimpleNamespace(name="ACCEPTED"), result=None),
+        )
+    )
+    monkeypatch.setattr(commands_client, "async_set_config_parameter", helper)
+    result = await commands_client.set_config_parameter(driver, 5, 24, 1)
     assert result == {"status": "ACCEPTED", "supervision": None}
-    node.async_set_raw_config_parameter_value.assert_awaited_once_with(10, 3, None)
+    helper.assert_awaited_once_with(node, 1, 24, property_key=None)
+    node.async_set_raw_config_parameter_value.assert_not_awaited()
+
+
+async def test_set_config_parameter_bitmask_uses_helper_with_key(monkeypatch):
+    cv = _cfg_value(prop=3, key=4, min=0, max=100)
+    driver, node = _action_driver(
+        get_configuration_values=lambda: {"5-112-0-3-4": cv},
+        async_set_raw_config_parameter_value=_set_config_ok(),
+    )
+    helper = AsyncMock(
+        return_value=(
+            cv,
+            SimpleNamespace(status=SimpleNamespace(name="QUEUED"), result=None),
+        )
+    )
+    monkeypatch.setattr(commands_client, "async_set_config_parameter", helper)
+    await commands_client.set_config_parameter(driver, 5, 3, 10, bitmask=4)
+    helper.assert_awaited_once_with(node, 10, 3, property_key=4)
+    node.async_set_raw_config_parameter_value.assert_not_awaited()
+
+
+async def test_set_config_parameter_library_errors_become_value_error(monkeypatch):
+    cv = _cfg_value(prop=3, min=0, max=100)
+    driver, _ = _action_driver(get_configuration_values=lambda: {"5-112-0-3": cv})
+    helper = AsyncMock(side_effect=SetValueFailed("device said no"))
+    monkeypatch.setattr(commands_client, "async_set_config_parameter", helper)
+    with pytest.raises(ValueError, match="device said no"):
+        await commands_client.set_config_parameter(driver, 5, 3, 10)
+
+
+async def test_set_value_type_mismatch_raises():
+    val = _writeable_value(type="boolean")
+    driver, node = _action_driver(
+        values={"5-37-0-targetValue": val}, async_set_value=_set_value_ok()
+    )
+    for bad in ("true", 1):
+        with pytest.raises(ValueError, match="expects a boolean"):
+            await commands_client.set_value(driver, 5, "5-37-0-targetValue", bad)
+    node.async_set_value.assert_not_awaited()
+
+
+async def test_set_value_number_rejects_string_and_bool():
+    val = _writeable_value(type="number")
+    driver, node = _action_driver(
+        values={"5-38-0-targetValue": val}, async_set_value=_set_value_ok()
+    )
+    for bad in ("50", True):
+        with pytest.raises(ValueError, match="expects a number"):
+            await commands_client.set_value(driver, 5, "5-38-0-targetValue", bad)
+    node.async_set_value.assert_not_awaited()
 
 
 async def test_set_config_parameter_unknown_raises():
