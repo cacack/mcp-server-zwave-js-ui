@@ -28,7 +28,8 @@ from typing import Any
 
 import aiohttp
 from zwave_js_server.client import Client
-from zwave_js_server.const import InclusionStrategy, ProtocolVersion
+from zwave_js_server.const import InclusionStrategy, LogLevel, ProtocolVersion
+from zwave_js_server.exceptions import FailedCommand, InvalidServerVersion
 from zwave_js_server.model.association import AssociationAddress
 from zwave_js_server.model.driver import Driver
 from zwave_js_server.model.node import Node
@@ -567,3 +568,105 @@ async def stop_exclusion(driver: Driver) -> dict:
     """Take the controller out of exclusion mode."""
     success = await driver.controller.async_stop_exclusion()
     return {"status": "exclusion_stopped", "success": success}
+
+
+# --- Bounded log capture ---
+
+LOG_DEFAULT_DURATION_S = 10.0
+LOG_MAX_DURATION_S = 60.0
+LOG_DEFAULT_MAX_ENTRIES = 200
+LOG_MAX_ENTRIES = 1000
+
+# Most to least severe, as declared by the library's LogLevel enum.
+_LOG_LEVEL_ORDER = [level.value for level in LogLevel]
+
+
+def project_log_entry(message: Any) -> dict:
+    """Flatten a library LogMessage into a plain dict."""
+    return {
+        "timestamp": message.timestamp,
+        "level": message.level,
+        "label": message.label,
+        "direction": message.direction,
+        "source": message.context.source,
+        "node_id": message.context.node_id,
+        "message": list(message.message),
+    }
+
+
+def _log_matches(message: Any, node_id: int | None, level: str | None) -> bool:
+    if node_id is not None and message.context.node_id != node_id:
+        return False
+    if level is not None:
+        try:
+            rank = _LOG_LEVEL_ORDER.index(message.level)
+        except ValueError:
+            return False
+        return rank <= _LOG_LEVEL_ORDER.index(level)
+    return True
+
+
+async def capture_logs(
+    driver: Driver,
+    duration_s: float = LOG_DEFAULT_DURATION_S,
+    max_entries: int = LOG_DEFAULT_MAX_ENTRIES,
+    node_id: int | None = None,
+    level: str | None = None,
+) -> dict:
+    """Listen to the server log stream for a bounded time and return the entries.
+
+    Stops after `duration_s` seconds or `max_entries` matching entries,
+    whichever comes first. The server keeps no history, so only entries logged
+    during the capture are seen. `level` is a minimum severity (e.g. "warn"
+    returns warn and error) applied to what the server already emits; it
+    cannot raise the server's own log verbosity. `limit_reached` means the
+    entry cap ended the capture early (more entries may exist). Raises
+    ValueError for out-of-range arguments
+    or an unknown level, and RuntimeError if the server can't provide logs.
+    """
+    if not 0 < duration_s <= LOG_MAX_DURATION_S:
+        raise ValueError(f"duration_s must be > 0 and <= {LOG_MAX_DURATION_S:g}")
+    if not 1 <= max_entries <= LOG_MAX_ENTRIES:
+        raise ValueError(f"max_entries must be between 1 and {LOG_MAX_ENTRIES}")
+    if level is not None:
+        level = level.lower()
+        if level not in _LOG_LEVEL_ORDER:
+            raise ValueError(f"level must be one of {', '.join(_LOG_LEVEL_ORDER)}")
+
+    entries: list[dict] = []
+    full = asyncio.Event()
+
+    def on_logging(event: dict) -> None:
+        message = event["log_message"]
+        if len(entries) < max_entries and _log_matches(message, node_id, level):
+            entries.append(project_log_entry(message))
+            if len(entries) >= max_entries:
+                full.set()
+
+    unsubscribe = driver.on("logging", on_logging)
+    try:
+        try:
+            await driver.client.async_start_listening_logs()
+        except InvalidServerVersion as exc:
+            raise RuntimeError(
+                "This Z-Wave JS server cannot provide logs (log streaming needs "
+                f"server schema 31 or later): {exc}"
+            ) from exc
+        except FailedCommand as exc:
+            raise RuntimeError(
+                f"The Z-Wave JS server rejected the log stream request: {exc}"
+            ) from exc
+        try:
+            await asyncio.wait_for(full.wait(), timeout=duration_s)
+        except TimeoutError:
+            pass
+        finally:
+            with suppress(Exception):
+                await driver.client.async_stop_listening_logs()
+    finally:
+        unsubscribe()
+    return {
+        "count": len(entries),
+        "limit_reached": len(entries) >= max_entries,
+        "entries": entries,
+    }

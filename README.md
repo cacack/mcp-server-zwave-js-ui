@@ -106,6 +106,7 @@ registry when `ZWAVE_JS_READ_ONLY` is set.
 | `zwave_associations`     | A node's current associations, keyed by group.                    |
 | `zwave_rebuild_routes_status` | Whether a network-wide route rebuild (heal) is in progress.  |
 | `zwave_firmware_update_status` | Whether an OTA firmware update is in progress.              |
+| `zwave_capture_logs`     | Bounded capture of live server log entries (`duration_s` max 60, default 10; `max_entries` max 1000, default 200; optional `node_id` and minimum `level`). The server keeps no history, so only entries logged during the capture are returned. `level` only filters what the server already emits. The result's `limit_reached` flags a capture ended by `max_entries`. Needs server schema 31+. |
 
 ### Write control (level 2)
 
