@@ -1427,13 +1427,13 @@ wheels = [
 
 [[package]]
 name = "zwave-js-server-python"
-version = "0.72.0"
+version = "0.76.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/75/ed/113c1532fd512537fde6873c1e07a844d959ee849e8db65f19a60bad4a46/zwave_js_server_python-0.72.0.tar.gz", hash = "sha256:3b7aec6fa28eccaa804ac757e5cfba3526baefae88707ec626c18733f141c92b", size = 93490, upload-time = "2026-06-03T18:33:45.498Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6f/bd/a03377e07e5adaa7d9807c32445ac6448ec9e83bb5f5fea03f6367d0a880/zwave_js_server_python-0.76.0.tar.gz", hash = "sha256:dc38617ad3d7a852f549f8e3dc303908a4d0ca18bf832007a43f0e6700581fb3", size = 96235, upload-time = "2026-12-09T18:50:35.486Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/fd/db/c0824e849ad6516739ec1a29ccedfb9b7ce8042cde2eb9099045c32a4f37/zwave_js_server_python-0.72.0-py3-none-any.whl", hash = "sha256:5ee0b0d84860be567a47bfa336c30c769e35a2a6201117e47550c24c84e5a2de", size = 118084, upload-time = "2026-06-03T18:33:43.803Z" },
+    { url = "https://files.pythonhosted.org/packages/b9/46/30d27b80e56b00c54c32caad33b9cb39038ac05fa7528afd4b07b8434934/zwave_js_server_python-0.76.0-py3-none-any.whl", hash = "sha256:222f7f2ba2a5fdbfa6d65a06ae7d8650e79d77fb19640364257346a5d67e8295", size = 121407, upload-time = "2026-12-09T18:50:34.05Z" },
 ]
